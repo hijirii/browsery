@@ -1,0 +1,16 @@
+# Browser Automation Dependencies
+# Python-based browser automation using undetected-chromedriver + axe-core
+
+# Core dependencies
+selenium>=4.0.0
+undetected-chromedriver>=3.0.0
+
+# Accessibility testing
+axe-selenium-python>=2.0.0
+
+# Optional: For enhanced functionality
+webdriver-manager>=4.0.0
+
+# Development dependencies
+pytest>=7.0.0
+pytest-selenium>=4.0.0
