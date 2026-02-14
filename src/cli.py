@@ -36,6 +36,8 @@ from typing import Optional, Dict, Any, List
 try:
     import undetected_chromedriver as uc
     from selenium.webdriver.common.by import By
+    from selenium.webdriver.chrome.options import Options as ChromeOptions
+    from selenium.webdriver.chrome.service import Service as ChromeService
     from selenium.webdriver.support.ui import WebDriverWait
     from selenium.webdriver.support import expected_conditions as EC
     from selenium.webdriver.common.keys import Keys
@@ -45,6 +47,13 @@ except ImportError as e:
     UNDETECTED_AVAILABLE = False
     print(f"Warning: undetected-chromedriver not available: {e}")
     print("Install with: pip install undetected-chromedriver")
+
+# Try regular selenium as fallback
+try:
+    from selenium import webdriver
+    SELENIUM_AVAILABLE = True
+except ImportError:
+    SELENIUM_AVAILABLE = False
 
 # Accessibility testing imports
 try:
@@ -66,29 +75,47 @@ class BrowserDriver:
     
     def _init_driver(self):
         """Initialize the browser driver"""
-        if not UNDETECTED_AVAILABLE:
-            raise RuntimeError("undetected-chromedriver is required")
+        # Try undetected-chromedriver first, fall back to regular Selenium
+        driver = None
         
-        options = uc.ChromeOptions()
+        if UNDETECTED_AVAILABLE:
+            try:
+                options = uc.ChromeOptions()
+                if self.headless:
+                    options.add_argument('--headless=new')
+                options.add_argument('--no-sandbox')
+                options.add_argument('--disable-dev-shm-usage')
+                options.add_argument('--disable-gpu')
+                options.add_argument('--window-size=1920,1080')
+                options.add_argument('--lang=en-US')
+                options.binary_location = '/usr/bin/chromium-browser'
+                driver = uc.Chrome(options=options, version_main=None)
+            except Exception as e:
+                print(f"undetected-chromedriver failed: {e}")
         
-        if self.headless:
-            options.add_argument('--headless=new')
+        # Fall back to regular Selenium with system Chromium
+        if driver is None and SELENIUM_AVAILABLE:
+            try:
+                from selenium.webdriver.chrome.service import Service
+                options = ChromeOptions()
+                if self.headless:
+                    options.add_argument('--headless=new')
+                options.add_argument('--no-sandbox')
+                options.add_argument('--disable-dev-shm-usage')
+                options.add_argument('--disable-gpu')
+                options.add_argument('--window-size=1920,1080')
+                options.add_argument('--lang=en-US')
+                options.binary_location = '/usr/bin/chromium-browser'
+                service = Service('/usr/bin/chromedriver')
+                driver = webdriver.Chrome(service=service, options=options)
+                print("Using regular Selenium with system Chromium")
+            except Exception as e:
+                print(f"Selenium failed: {e}")
         
-        if self.stealth:
-            # Enable stealth mode
-            pass  # undetected-chromedriver handles this automatically
+        if driver is None:
+            raise RuntimeError("Could not initialize any browser driver")
         
-        # Common options for better compatibility
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
-        options.add_argument('--disable-gpu')
-        options.add_argument('--window-size=1920,1080')
-        options.add_argument('--lang=en-US')
-        
-        # Initialize driver
-        self.driver = uc.Chrome(options=options, version_main=None)
-        
-        # Set implicit wait
+        self.driver = driver
         self.driver.implicitly_wait(10)
     
     def get(self, url: str):

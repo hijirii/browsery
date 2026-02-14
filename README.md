@@ -13,9 +13,35 @@ This tool provides a CLI interface for browser automation, designed to replace P
 
 ## Installation
 
+### 1. Install Dependencies
+
 ```bash
 cd /home/hijirii/.openclaw/workspace/browser-automation
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
+```
+
+### 2. Install Chrome/Chromium
+
+**Ubuntu/Debian:**
+```bash
+sudo apt update
+sudo apt install chromium-browser
+```
+
+**Or download Chrome:**
+```bash
+wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+sudo dpkg -i google-chrome-stable_current_amd64.deb
+```
+
+### 3. Verify Installation
+
+```bash
+chromium --version
+# or
+google-chrome --version
 ```
 
 ## Usage
@@ -141,3 +167,16 @@ browser-automation/
 - Requires Chrome/Chromium browser
 - Slightly slower than Playwright
 - More memory usage than Playwright
+
+## Testing Results (2026-02-14)
+
+✅ **ARM64 environment tested successfully:**
+- Chromium 144.0.7559.132 (snap)
+- ChromeDriver 144.0.7559.132
+- Basic navigation: ✅
+- Screenshot: ✅
+- Title/URL: ✅
+
+⚠️ **Notes:**
+- undetected-chromedriver not compatible with ARM64 → Falls back to regular Selenium
+- axe-core integration needs fix (API issue)
